@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>洛施密特：數原子的第一人</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        canvas {
+            background: #0f172a;
+            border-radius: 12px;
+        }
+        .stat-card {
+            background: #ffffff;
+            border-top: 4px solid #f59e0b;
+        }
+        .derivation-step {
+            @apply p-4 bg-slate-50 rounded-lg border-l-4 border-amber-400 my-4;
+        }
+        .measurement-card {
+            @apply p-6 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 text-center">洛施密特模擬：分子的平均自由徑</h1>
+            <p class="text-slate-600 mt-2 text-center">1865 年，人類第一次靠「碰撞」推算出原子的大小</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- 控制區 -->
+            <div class="lg:col-span-1 space-y-6 bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                <h2 class="font-bold text-amber-600 flex items-center gap-2 text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M5 4a1 1 0 00-2 0v7.268a2 2 0 000 3.464V16a1 1 0 102 0v-1.268a2 2 0 000-3.464V4zM11 4a1 1 0 10-2 0v1.268a2 2 0 000 3.464V16a1 1 0 102 0V8.732a2 2 0 000-3.464V4zM16 3a1 1 0 011 1v7.268a2 2 0 010 3.464V16a1 1 0 11-2 0v-1.268a2 2 0 010-3.464V4a1 1 0 011-1z" />
+                    </svg>
+                    實驗變數控制
+                </h2>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700">分子直徑 (d)</label>
+                    <input type="range" id="sizeRange" min="2" max="15" value="5" class="w-full h-2 bg-slate-200 rounded-lg accent-amber-500 cursor-pointer">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700">氣體密度 (n)</label>
+                    <input type="range" id="densityRange" min="10" max="100" value="40" class="w-full h-2 bg-slate-200 rounded-lg accent-amber-500 cursor-pointer">
+                </div>
+
+                <div class="pt-4 border-t border-slate-100">
+                    <div class="text-sm text-slate-500 bg-amber-50 p-4 rounded-lg border border-amber-100 italic">
+                        <span class="font-bold text-amber-700">藝暐老師的提問：</span><br>
+                        當分子變大、變擠時，紅色「觀測分子」在撞到下一個球之前，平均能跑多遠？
+                    </div>
+                </div>
+                
+                <div class="bg-amber-600 text-white p-4 rounded-lg shadow-inner text-center">
+                    <div class="text-xs uppercase opacity-80 mb-1">平均自由徑 (模擬觀測值)</div>
+                    <div id="pathDisplay" class="text-3xl font-mono font-bold">0.0 px</div>
+                </div>
+            </div>
+
+            <!-- 模擬與推導區域 -->
+            <div class="lg:col-span-3 space-y-6">
+                <canvas id="loschmidtCanvas" class="w-full h-[400px] shadow-2xl border-4 border-slate-800"></canvas>
+                
+                <!-- 數學推導區塊 -->
+                <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-200">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                        <span class="bg-amber-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">Σ</span>
+                        洛施密特的天才推導步法
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <div class="derivation-step">
+                                <h4 class="font-bold text-slate-700 mb-2">Step 1: 氣體的碰撞</h4>
+                                <p class="text-xs text-slate-600">
+                                    平均自由徑 \(\lambda\) 與個數密度 \(n\) 的關係：
+                                </p>
+                                <div class="text-lg py-2">
+                                    $$n \pi d^2 = \frac{3}{4\lambda}$$
+                                </div>
+                            </div>
+
+                            <div class="derivation-step">
+                                <h4 class="font-bold text-slate-700 mb-2">Step 2: 液體的凝聚</h4>
+                                <p class="text-xs text-slate-600">
+                                    定義凝聚比 \(f = \frac{V_{液}}{V_{氣}}\)：
+                                </p>
+                                <div class="text-lg py-2">
+                                    $$n \pi d^3 = 6f$$
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-800 text-white p-6 rounded-xl self-center shadow-inner">
+                            <h4 class="font-bold text-amber-400 mb-4 text-center">Step 3: 消去 \(n\) 求出 \(d\)</h4>
+                            <div class="text-xl bg-slate-700/50 p-4 rounded-lg text-center font-mono">
+                                $$\frac{n \pi d^3}{n \pi d^2} = \frac{6f}{3 / (4\lambda)}$$
+                            </div>
+                            <div class="text-2xl text-amber-300 font-bold text-center mt-6 p-4 border-2 border-dashed border-amber-300/30 rounded-lg">
+                                $$d = 8 f \lambda$$
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增測量方法區塊 -->
+        <div class="mt-8">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <span class="text-blue-500">🧪</span> 這些數據是怎麼測量出來的？
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="measurement-card">
+                    <h3 class="text-lg font-bold text-blue-600 mb-3">1. 平均自由徑 (\(\lambda\))：靠「黏滯性」測量</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        洛施密特並非直接量距離，而是觀察氣體的**黏滯係數 (\(\eta\))**。想像氣體流動時，分子會不斷碰撞交換動量。
+                    </p>
+                    <div class="bg-blue-50 p-3 rounded-lg my-3 text-center text-sm font-mono">
+                        黏滯性 \(\eta = \frac{1}{3} n m \bar{v} \lambda\)
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        科學家已知氣體密度 (\(nm\)) 與平均速率 (\(\bar{v}\))。因此，只要測量氣體流動時的阻力（黏滯性），就能反推出分子在撞擊前平均飛了多遠。
+                    </p>
+                </div>
+
+                <div class="measurement-card">
+                    <h3 class="text-lg font-bold text-emerald-600 mb-3">2. 凝聚比 (\(f\))：靠「液化」測量</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        這是最直觀的測量。將已知體積的氣體（如 1000 升）冷卻壓縮直到它完全變成液體。
+                    </p>
+                    <div class="bg-emerald-50 p-3 rounded-lg my-3 text-center text-sm font-mono">
+                        \(f = \frac{V_{液體}}{V_{氣體}}\)
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        洛施密特假設液態下分子是「排好排滿」的，所以液體體積代表了所有分子實體的體積總和。這個比值告訴我們：分子實體只佔了氣體空間的極小部分。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-8 p-6 bg-white rounded-xl border border-slate-200 shadow-sm text-slate-700">
+            <h4 class="font-bold text-lg mb-3 flex items-center gap-2">
+                <span class="text-amber-500">●</span> 藝暐老師的總結思考
+            </h4>
+            <p class="text-sm leading-relaxed">
+                洛施密特最精彩的地方在於：他證明了我們不需要進入「微觀世界」，只要觀察氣體**有多難流動（黏滯性）**以及**縮小了幾倍（液化比）**，這兩個巨觀數據一相乘，就能直接告訴我們原子到底有多厚！
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('loschmidtCanvas');
+        const ctx = canvas.getContext('2d');
+        const sizeSlider = document.getElementById('sizeRange');
+        const densitySlider = document.getElementById('densityRange');
+        const pathDisplay = document.getElementById('pathDisplay');
+
+        let particles = [];
+        let tracer;
+        let paths = [];
+        let currentPathLength = 0;
+        let avgPath = 0;
+
+        class Particle {
+            constructor(isTracer = false) {
+                this.isTracer = isTracer;
+                this.reset();
+            }
+
+            reset() {
+                const r = parseInt(sizeSlider.value);
+                this.x = Math.random() * (canvas.width - r * 2) + r;
+                this.y = Math.random() * (canvas.height - r * 2) + r;
+                this.r = r;
+                const speed = this.isTracer ? 4 : 0.8;
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.color = this.isTracer ? '#f43f5e' : '#475569';
+                this.pulse = 0;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < this.r) { this.x = this.r; this.vx *= -1; }
+                if (this.x > canvas.width - this.r) { this.x = canvas.width - this.r; this.vx *= -1; }
+                if (this.y < this.r) { this.y = this.r; this.vy *= -1; }
+                if (this.y > canvas.height - this.r) { this.y = canvas.height - this.r; this.vy *= -1; }
+
+                if (this.isTracer) {
+                    currentPathLength += Math.sqrt(this.vx**2 + this.vy**2);
+                    this.checkCollisions();
+                }
+            }
+
+            checkCollisions() {
+                particles.forEach(p => {
+                    if (p === this) return;
+                    const dx = this.x - p.x;
+                    const dy = this.y - p.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < this.r + p.r) {
+                        paths.push(currentPathLength);
+                        if (paths.length > 50) paths.shift();
+                        currentPathLength = 0;
+                        
+                        const angle = Math.atan2(dy, dx);
+                        this.vx = Math.cos(angle) * 4;
+                        this.vy = Math.sin(angle) * 4;
+                        p.pulse = 15;
+                    }
+                });
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                
+                if (this.pulse > 0) {
+                    ctx.fillStyle = `rgba(245, 158, 11, ${this.pulse/15})`;
+                    this.pulse--;
+                } else {
+                    ctx.fillStyle = this.color;
+                }
+                ctx.fill();
+                
+                if (this.isTracer) {
+                    ctx.strokeStyle = '#f43f5e';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function init() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            particles = [];
+            const count = parseInt(densitySlider.value);
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(false));
+            }
+            tracer = new Particle(true);
+            particles.push(tracer);
+            paths = [];
+            currentPathLength = 0;
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            if (paths.length > 0) {
+                avgPath = paths.reduce((a, b) => a + b) / paths.length;
+                pathDisplay.innerText = avgPath.toFixed(1) + " px";
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        sizeSlider.oninput = init;
+        densitySlider.oninput = init;
+
+        window.onload = () => {
+            init();
+            animate();
+        };
+    </script>
+</body>
+</html>
